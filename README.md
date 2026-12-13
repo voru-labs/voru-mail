@@ -6,6 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Website](https://img.shields.io/badge/Website-voru.org-black)](https://voru.org/en)
 
+**English** | [简体中文](README.zh-CN.md)
+
 Official Python SDK, TypeScript/JavaScript SDK, and MCP server for **[Voru Mail](https://voru.org/en)** — programmable real email inboxes built for **AI agents**, **Playwright / Cypress E2E testing**, and **automation workflows**.
 
 - **Zero-regex verification intake**: extracts numeric OTPs, alphanumeric/device codes (`WDJB-MJHT`), and click-wrapped magic links (SendGrid, AWS SES, Postmark) in one blocking call (`waitForVerification` / `wait_for_verification`).
@@ -120,15 +122,6 @@ Full API reference, webhook HMAC verification, custom domain setup, and multi-te
 - [Multi-Tenant SaaS Inboxes (Pods)](https://voru.org/en/use-cases/multi-tenant-agent-inboxes)
 - [Free OTP & Magic-Link Extraction Lab](https://voru.org/otp)
 - [Pricing & Free Tier Limits](https://voru.org/en/pricing)
-
----
-
-## Migrating from `voru-agentbox`
-
-`voru-agentbox` / `voru-agentbox-mcp` have been renamed to **`voru-mail`** / **`voru-mail-mcp`** starting in `0.3.0`:
-
-- Install `voru-mail` (PyPI / npm) and `voru-mail-mcp` (PyPI).
-- Prefer `VoruMail` and `VORU_MAIL_API_KEY` (`AgentBox` and `AGENTBOX_API_KEY` remain supported as aliases for backwards compatibility).
 
 ---
 
