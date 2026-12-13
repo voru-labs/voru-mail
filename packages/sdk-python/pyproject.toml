@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voru-mail"
+version = "0.3.0"
+description = "Python SDK for Voru Mail — programmable email inboxes, OTP/link extraction, and PDF OCR (voru.org)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Voru Mail" }]
+keywords = ["email", "inbox", "otp", "agent", "mcp", "voru", "voru-mail"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Communications :: Email",
+]
+dependencies = ["httpx>=0.27"]
+
+[project.urls]
+Homepage = "https://voru.org"
+Documentation = "https://voru.org/en/docs"
+Repository = "https://github.com/voru-labs/voru-mail"
+Source = "https://github.com/voru-labs/voru-mail/tree/main/packages/sdk-python"
+Issues = "https://github.com/voru-labs/voru-mail/issues"
+
+[tool.setuptools]
+py-modules = ["voru_mail"]

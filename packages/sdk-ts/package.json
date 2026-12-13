@@ -1,0 +1,27 @@
+{
+  "name": "voru-mail",
+  "version": "0.3.0",
+  "description": "TypeScript / JavaScript SDK for Voru Mail — programmable email inboxes, OTP/link extraction, and PDF OCR (voru.org)",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "MIT",
+  "homepage": "https://voru.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/voru-labs/voru-mail.git",
+    "directory": "packages/sdk-ts"
+  },
+  "bugs": {
+    "url": "https://github.com/voru-labs/voru-mail/issues"
+  },
+  "keywords": ["email", "inbox", "otp", "agent", "mcp", "voru", "voru-mail"],
+  "files": ["index.js", "index.d.ts", "README.md", "LICENSE"],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js",
+      "default": "./index.js"
+    }
+  }
+}

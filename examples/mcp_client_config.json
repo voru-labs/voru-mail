@@ -1,0 +1,23 @@
+{
+  "hosted_remote_mcp": {
+    "mcpServers": {
+      "voru-mail": {
+        "url": "https://voru.org/mcp",
+        "headers": {
+          "Authorization": "Bearer ab_live_your_scoped_key"
+        }
+      }
+    }
+  },
+  "local_stdio_mcp": {
+    "mcpServers": {
+      "voru-mail": {
+        "command": "uvx",
+        "args": ["voru-mail-mcp"],
+        "env": {
+          "VORU_MAIL_API_KEY": "ab_live_your_scoped_key"
+        }
+      }
+    }
+  }
+}

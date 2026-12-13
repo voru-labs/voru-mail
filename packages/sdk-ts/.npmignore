@@ -1,0 +1,7 @@
+# Only ship the client; keep local build junk out.
+*
+!index.js
+!index.d.ts
+!README.md
+!LICENSE
+!package.json
