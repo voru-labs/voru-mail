@@ -730,15 +730,5 @@
     "templateCredsSetupCompleted": false,
     "instanceId": "voru-mail-n8n-template-01"
   },
-  "tags": [
-    {
-      "name": "Voru Mail"
-    },
-    {
-      "name": "Invoice OCR"
-    },
-    {
-      "name": "Google Sheets"
-    }
-  ]
+  "tags": []
 }

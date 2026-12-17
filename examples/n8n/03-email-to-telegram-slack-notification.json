@@ -432,15 +432,5 @@
     "templateCredsSetupCompleted": false,
     "instanceId": "voru-mail-n8n-template-03"
   },
-  "tags": [
-    {
-      "name": "Voru Mail"
-    },
-    {
-      "name": "Telegram"
-    },
-    {
-      "name": "Slack"
-    }
-  ]
+  "tags": []
 }
