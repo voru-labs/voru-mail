@@ -17,6 +17,10 @@ Official Python SDK, TypeScript/JavaScript SDK, and MCP server for **[Voru Mail]
 
 ---
 
+**[n8n templates and sample events](examples/n8n/README.md)** · [Invoice workflow](examples/n8n/01-pdf-invoice-ocr-to-google-sheets.json)
+
+SDK 0.3.2 returns no automatic choice for multiple codes. For the invoice workflow subscribe to both message.received and message.ocr_updated. Review unresolved documents in the Errors tab.
+
 ## Quickstart
 
 Create a free workspace and scoped API key (`ab_...`) at **[voru.org](https://voru.org/en)**.

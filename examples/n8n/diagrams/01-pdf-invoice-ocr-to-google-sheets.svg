@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 360" width="1140" height="360" role="img" aria-label="Voru Mail PDF Invoice OCR to Google Sheets n8n workflow">
+  <defs>
+    <pattern id="grid1" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#2b3344"/>
+    </pattern>
+    <marker id="arrow1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c8aa5"/>
+    </marker>
+    <marker id="arrow1-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow1-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+  </defs>
+
+  <rect width="1140" height="360" rx="14" fill="#0f172a"/>
+  <rect width="1140" height="360" rx="14" fill="url(#grid1)"/>
+
+  <!-- Header -->
+  <text x="28" y="38" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="700">01 · Voru Mail PDF Invoice OCR → Google Sheets</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12">Webhook trigger · Static-data deduplication · Built-in RapidOCR fallback · OpenAI JSON extraction · Sheets upsert &amp; error log</text>
+
+  <!-- Main happy-path connectors -->
+  <path d="M 164 148 L 200 148" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow1)"/>
+  <path d="M 340 148 L 376 148" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow1)"/>
+  <!-- PDF check true -> OCR fetch check -->
+  <path d="M 488 134 C 510 134, 514 114, 536 114" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrow1-ok)"/>
+  <!-- OCR fetch check -> OpenAI (direct when pdf_text present) -->
+  <path d="M 664 114 L 716 114" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrow1-ok)"/>
+  <!-- OpenAI -> Parse & Validate -->
+  <path d="M 852 114 L 888 114" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow1)"/>
+  <!-- Parse & Validate -> Upsert Sheets -->
+  <path d="M 960 156 L 960 198" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrow1-ok)"/>
+
+  <!-- Optional API fetch loop note -->
+  <path d="M 600 154 L 600 198" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow1)"/>
+  <path d="M 664 232 C 696 232, 688 130, 716 130" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow1)"/>
+
+  <!-- Error / Skip branches -->
+  <path d="M 432 186 L 432 276 L 468 276" stroke="#f87171" stroke-width="1.8" fill="none" marker-end="url(#arrow1-err)"/>
+  <path d="M 596 276 L 716 276" stroke="#f87171" stroke-width="1.8" fill="none" marker-end="url(#arrow1-err)"/>
+  <path d="M 918 156 C 885 215, 868 276, 852 276" stroke="#f87171" stroke-width="1.8" fill="none" marker-end="url(#arrow1-err)"/>
+
+  <!-- Node 1: Webhook -->
+  <g transform="translate(28, 112)">
+    <rect width="136" height="72" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.8"/>
+    <rect x="10" y="10" width="56" height="16" rx="4" fill="#064e3b"/>
+    <text x="16" y="21" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">TRIGGER</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Voru Webhook</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">message.received</text>
+  </g>
+
+  <!-- Node 2: Dedupe & Inspect -->
+  <g transform="translate(204, 112)">
+    <rect width="136" height="72" rx="10" fill="#1e293b" stroke="#6366f1" stroke-width="1.8"/>
+    <rect x="10" y="10" width="42" height="16" rx="4" fill="#312e81"/>
+    <text x="16" y="21" fill="#a5b4fc" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">CODE</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Dedupe &amp; Check</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">HMAC · Static Data</text>
+  </g>
+
+  <!-- Node 3: IF Has PDF -->
+  <g transform="translate(380, 112)">
+    <rect width="108" height="72" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="10" y="10" width="24" height="16" rx="4" fill="#78350f"/>
+    <text x="17" y="21" fill="#fcd34d" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">IF</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Has PDF?</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">att / pdf_text</text>
+  </g>
+
+  <!-- Node 4: Needs OCR API fetch -->
+  <g transform="translate(540, 82)">
+    <rect width="124" height="72" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="10" y="10" width="60" height="16" rx="4" fill="#78350f"/>
+    <text x="16" y="21" fill="#fcd34d" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">OCR GATE</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Has pdf_text?</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">Else GET /messages</text>
+  </g>
+
+  <!-- Node 4b: Voru API Fetch -->
+  <g transform="translate(540, 202)">
+    <rect width="124" height="54" rx="10" fill="#172554" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="10" y="24" fill="#e0f2fe" font-family="system-ui, sans-serif" font-size="11" font-weight="600">GET Voru Message</text>
+    <text x="10" y="41" fill="#7dd3fc" font-family="system-ui, sans-serif" font-size="9.5">On-demand RapidOCR</text>
+  </g>
+
+  <!-- Node 5: OpenAI Extraction -->
+  <g transform="translate(720, 82)">
+    <rect width="132" height="72" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.8"/>
+    <rect x="10" y="10" width="52" height="16" rx="4" fill="#581c87"/>
+    <text x="16" y="21" fill="#e9d5ff" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">OPENAI</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Extract Invoice</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">JSON mode (temp 0)</text>
+  </g>
+
+  <!-- Node 6: Validate + Fallback -->
+  <g transform="translate(892, 82)">
+    <rect width="144" height="72" rx="10" fill="#1e293b" stroke="#6366f1" stroke-width="1.8"/>
+    <rect x="10" y="10" width="68" height="16" rx="4" fill="#312e81"/>
+    <text x="16" y="21" fill="#a5b4fc" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">VALIDATE</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Parse &amp; Fallback</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">vendor, #, amount, date</text>
+  </g>
+
+  <!-- Node 7: Google Sheets Upsert + Label -->
+  <g transform="translate(892, 202)">
+    <rect width="216" height="84" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/>
+    <rect x="10" y="10" width="96" height="16" rx="4" fill="#022c22"/>
+    <text x="16" y="21" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">GOOGLE SHEETS</text>
+    <text x="10" y="45" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Upsert Row (dedupe_key)</text>
+    <text x="10" y="63" fill="#a7f3d0" font-family="system-ui, sans-serif" font-size="10">+ PATCH label: invoice-processed</text>
+  </g>
+
+  <!-- Node Error / Skip -->
+  <g transform="translate(472, 248)">
+    <rect width="124" height="56" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+    <text x="10" y="24" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Dup / Test Ping?</text>
+    <text x="10" y="41" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="9.5">Skip silently or log</text>
+  </g>
+
+  <g transform="translate(720, 248)">
+    <rect width="132" height="56" rx="10" fill="#450a0a" stroke="#f87171" stroke-width="1.6"/>
+    <text x="10" y="24" fill="#fecaca" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Error Branch</text>
+    <text x="10" y="41" fill="#fca5a5" font-family="system-ui, sans-serif" font-size="9.5">Append to Errors tab</text>
+  </g>
+
+  <!-- Footer legend -->
+  <text x="28" y="338" fill="#64748b" font-family="system-ui, sans-serif" font-size="11">Voru Mail · voru.org · Zero hardcoded credentials (n8n Header Auth + Google Sheets OAuth2)</text>
+</svg>

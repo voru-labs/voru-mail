@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "voru-mail"
-version = "0.3.0"
+version = "0.3.2"
 description = "Python SDK for Voru Mail — programmable email inboxes, OTP/link extraction, and PDF OCR (voru.org)"
 readme = "README.md"
 requires-python = ">=3.10"

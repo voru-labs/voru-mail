@@ -1,0 +1,37 @@
+{
+  "event_type": "message.received",
+  "event_id": "evt_2a9d5e7c103b4f88",
+  "message": {
+    "message_id": "<note-2026-0415@partner.example>",
+    "rfc_message_id": "<note-2026-0415@partner.example>",
+    "inbox_id": "invoices@agent.voru.org",
+    "thread_id": "thd_4d2a1c8e7f091b22",
+    "organization_id": "org_demo000000000001",
+    "from_": "alex@partner.example",
+    "direction": "received",
+    "delivery_status": "sent",
+    "delivery_error": "",
+    "delivery_results": {},
+    "to": [
+      "invoices@agent.voru.org"
+    ],
+    "cc": [],
+    "bcc": [],
+    "subject": "Quick question about W-9 form",
+    "codes": [],
+    "links": [],
+    "summary": "Hey, forgot to attach the PDF invoice—will send it over once you confirm the billing address.",
+    "labels": [
+      "received",
+      "unread"
+    ],
+    "in_reply_to": null,
+    "reply_to": null,
+    "created_at": "2026-04-15T10:05:11.000000+00:00",
+    "attachments": [],
+    "text": "Hey, forgot to attach the PDF invoice—will send it over once you confirm the billing address.",
+    "html": "",
+    "extracted_text": "Hey, forgot to attach the PDF invoice—will send it over once you confirm the billing address.",
+    "pdf_text": ""
+  }
+}

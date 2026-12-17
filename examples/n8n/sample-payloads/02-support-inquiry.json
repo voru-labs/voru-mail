@@ -1,0 +1,37 @@
+{
+  "event_type": "message.received",
+  "event_id": "evt_5c8b2f1a9d40e612",
+  "message": {
+    "message_id": "<support-9914@customer-app.example>",
+    "rfc_message_id": "<support-9914@customer-app.example>",
+    "inbox_id": "support@agent.voru.org",
+    "thread_id": "thd_6e9f2c1a4b807d33",
+    "organization_id": "org_demo000000000001",
+    "from_": "maya.lin@customer-app.example",
+    "direction": "received",
+    "delivery_status": "sent",
+    "delivery_error": "",
+    "delivery_results": {},
+    "to": [
+      "support@agent.voru.org"
+    ],
+    "cc": [],
+    "bcc": [],
+    "subject": "Re: Custom domain DKIM record verification stuck",
+    "codes": [],
+    "links": [],
+    "summary": "Hi team, I added the TXT verification record on Cloudflare 20 minutes ago, but the dashboard still shows pending.",
+    "labels": [
+      "received",
+      "unread"
+    ],
+    "in_reply_to": "<msg_prev0001@agent.voru.org>",
+    "reply_to": null,
+    "created_at": "2026-04-15T11:20:48.204000+00:00",
+    "attachments": [],
+    "text": "Hi team,\n\nI added the TXT verification record on Cloudflare 20 minutes ago, but the dashboard still shows pending. Could you check if Cloudflare proxy mode affects `_agentbox.mail.customer-app.example`?\n\nThanks,\nMaya\n\nOn Tue, Apr 14, 2026 at 4:10 PM Support <support@agent.voru.org> wrote:\n> Hi Maya, please add the DNS records shown in your workspace Domains tab.",
+    "html": "",
+    "extracted_text": "Hi team,\n\nI added the TXT verification record on Cloudflare 20 minutes ago, but the dashboard still shows pending. Could you check if Cloudflare proxy mode affects `_agentbox.mail.customer-app.example`?\n\nThanks,\nMaya",
+    "pdf_text": ""
+  }
+}

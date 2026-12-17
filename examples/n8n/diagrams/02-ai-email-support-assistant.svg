@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 360" width="1140" height="360" role="img" aria-label="Voru Mail AI Email Support Assistant with Human-in-the-Loop Approval">
+  <defs>
+    <pattern id="grid2" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#2b3344"/>
+    </pattern>
+    <marker id="arrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c8aa5"/>
+    </marker>
+    <marker id="arrow2-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow2-no" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+  </defs>
+
+  <rect width="1140" height="360" rx="14" fill="#0f172a"/>
+  <rect width="1140" height="360" rx="14" fill="url(#grid2)"/>
+
+  <!-- Header -->
+  <text x="28" y="38" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="700">02 · Voru Mail AI Support Assistant (Human-in-the-Loop Approval)</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12">Stripped extracted_text · AI category/urgency/draft · Slack or Telegram 1-click Approve/Reject · Thread-preserving Voru /reply</text>
+
+  <!-- Connectors -->
+  <path d="M 164 150 L 198 150" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+  <path d="M 336 150 L 370 150" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+  <path d="M 508 150 L 542 150" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+  <path d="M 684 150 L 718 150" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+  <path d="M 852 150 L 886 150" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+
+  <!-- Approved path -->
+  <path d="M 998 132 C 1020 132, 1020 112, 1040 112" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrow2-ok)"/>
+  <!-- Rejected path -->
+  <path d="M 998 168 C 1020 168, 1020 248, 1040 248" stroke="#f87171" stroke-width="2" fill="none" marker-end="url(#arrow2-no)"/>
+  <!-- Ignore loop -->
+  <path d="M 267 188 L 267 248" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow2)"/>
+
+  <!-- Node 1: Webhook -->
+  <g transform="translate(28, 114)">
+    <rect width="136" height="72" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.8"/>
+    <rect x="10" y="10" width="56" height="16" rx="4" fill="#064e3b"/>
+    <text x="16" y="21" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">TRIGGER</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Voru Webhook</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">extracted_text ready</text>
+  </g>
+
+  <!-- Node 2: Filter & Dedupe -->
+  <g transform="translate(202, 114)">
+    <rect width="134" height="72" rx="10" fill="#1e293b" stroke="#6366f1" stroke-width="1.8"/>
+    <rect x="10" y="10" width="46" height="16" rx="4" fill="#312e81"/>
+    <text x="16" y="21" fill="#a5b4fc" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">GUARD</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Dedupe &amp; Filter</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">Skip noreply / self</text>
+  </g>
+
+  <g transform="translate(202, 252)">
+    <rect width="134" height="48" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.4"/>
+    <text x="12" y="22" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">Skip Loop / Dup</text>
+    <text x="12" y="38" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="9.5">No-op exit</text>
+  </g>
+
+  <!-- Node 3: OpenAI Triage & Draft -->
+  <g transform="translate(374, 114)">
+    <rect width="134" height="72" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.8"/>
+    <rect x="10" y="10" width="52" height="16" rx="4" fill="#581c87"/>
+    <text x="16" y="21" fill="#e9d5ff" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">OPENAI</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Triage &amp; Draft</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">category · urgency</text>
+  </g>
+
+  <!-- Node 4: Send Approval Card -->
+  <g transform="translate(546, 114)">
+    <rect width="138" height="72" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+    <rect x="10" y="10" width="84" height="16" rx="4" fill="#0c4a6e"/>
+    <text x="16" y="21" fill="#7dd3fc" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">SLACK / TG</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Request Approval</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">Signed Approve URL</text>
+  </g>
+
+  <!-- Node 5: Wait for Human -->
+  <g transform="translate(722, 114)">
+    <rect width="130" height="72" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="10" y="10" width="44" height="16" rx="4" fill="#78350f"/>
+    <text x="16" y="21" fill="#fcd34d" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">WAIT</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Human Gate</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">Webhook (24h TTL)</text>
+  </g>
+
+  <!-- Node 6: Decision Gate -->
+  <g transform="translate(890, 114)">
+    <rect width="108" height="72" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="10" y="10" width="54" height="16" rx="4" fill="#78350f"/>
+    <text x="16" y="21" fill="#fcd34d" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">VERIFY</text>
+    <text x="10" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Approved?</text>
+    <text x="10" y="60" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">Token + decision</text>
+  </g>
+
+  <!-- Node 7a: Send Threaded Reply -->
+  <g transform="translate(1042, 74)">
+    <rect width="84" height="84" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.8"/>
+    <text x="10" y="30" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">VORU API</text>
+    <text x="10" y="50" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="11.5" font-weight="700">POST</text>
+    <text x="10" y="66" fill="#a7f3d0" font-family="system-ui, sans-serif" font-size="10">/reply</text>
+  </g>
+
+  <!-- Node 7b: Rejected -->
+  <g transform="translate(1042, 214)">
+    <rect width="84" height="68" rx="10" fill="#450a0a" stroke="#f87171" stroke-width="1.6"/>
+    <text x="10" y="30" fill="#fecaca" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Rejected</text>
+    <text x="10" y="48" fill="#fca5a5" font-family="system-ui, sans-serif" font-size="9.5">/ Expired</text>
+  </g>
+
+  <text x="28" y="338" fill="#64748b" font-family="system-ui, sans-serif" font-size="11">Voru Mail · voru.org · Preserves thread_id &amp; In-Reply-To headers automatically via POST /v1/inboxes/{id}/messages/{mid}/reply</text>
+</svg>

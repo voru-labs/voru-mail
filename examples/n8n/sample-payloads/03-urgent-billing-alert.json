@@ -1,0 +1,41 @@
+{
+  "event_type": "message.received",
+  "event_id": "evt_8d3a1f7b6c209e44",
+  "message": {
+    "message_id": "<alert-p1-4092@monitoring.cloud-ops.example>",
+    "rfc_message_id": "<alert-p1-4092@monitoring.cloud-ops.example>",
+    "inbox_id": "alerts@agent.voru.org",
+    "thread_id": "thd_1a7c4e9b2f603d55",
+    "organization_id": "org_demo000000000001",
+    "from_": "ops-alerts@monitoring.cloud-ops.example",
+    "direction": "received",
+    "delivery_status": "sent",
+    "delivery_error": "",
+    "delivery_results": {},
+    "to": [
+      "alerts@agent.voru.org"
+    ],
+    "cc": [],
+    "bcc": [],
+    "subject": "[URGENT P1] EU-West API gateway error rate above 5%",
+    "codes": [
+      "482910"
+    ],
+    "links": [
+      "https://status.cloud-ops.example/verify?token=demo_incident_token"
+    ],
+    "summary": "Critical alert triggered on eu-west-1 gateway: 5xx rate reached 6.4% over the last 3 minutes. Use confirmation code 482910 to acknowledge on-call escalation.",
+    "labels": [
+      "received",
+      "unread"
+    ],
+    "in_reply_to": null,
+    "reply_to": null,
+    "created_at": "2026-04-15T14:32:09.901000+00:00",
+    "attachments": [],
+    "text": "Critical alert triggered on eu-west-1 gateway: 5xx rate reached 6.4% over the last 3 minutes.\n\nUse confirmation code 482910 to acknowledge on-call escalation:\nhttps://status.cloud-ops.example/verify?token=demo_incident_token",
+    "html": "",
+    "extracted_text": "Critical alert triggered on eu-west-1 gateway: 5xx rate reached 6.4% over the last 3 minutes.\n\nUse confirmation code 482910 to acknowledge on-call escalation:\nhttps://status.cloud-ops.example/verify?token=demo_incident_token",
+    "pdf_text": ""
+  }
+}

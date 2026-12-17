@@ -1,0 +1,6 @@
+{
+  "event_type": "webhook.test",
+  "event_id": "evt_000000000000test",
+  "ok": true,
+  "message": "Voru Mail test delivery. Return HTTP 200."
+}

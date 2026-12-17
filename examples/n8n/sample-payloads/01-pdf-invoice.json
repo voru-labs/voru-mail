@@ -1,0 +1,46 @@
+{
+  "event_type": "message.received",
+  "event_id": "evt_7f4a9c2e1b804d31",
+  "message": {
+    "message_id": "<inv-2026-8842@billing.acme-cloud.example>",
+    "rfc_message_id": "<inv-2026-8842@billing.acme-cloud.example>",
+    "inbox_id": "invoices@agent.voru.org",
+    "thread_id": "thd_9b1e4a7c2d058f12",
+    "organization_id": "org_demo000000000001",
+    "from_": "billing@acme-cloud.example",
+    "direction": "received",
+    "delivery_status": "sent",
+    "delivery_error": "",
+    "delivery_results": {},
+    "to": [
+      "invoices@agent.voru.org"
+    ],
+    "cc": [],
+    "bcc": [],
+    "subject": "April Cloud Hosting Invoice #INV-2026-8842",
+    "codes": [],
+    "links": [
+      "https://billing.acme-cloud.example/invoices/INV-2026-8842"
+    ],
+    "summary": "Hi Finance team, Please find attached our scanned invoice for April 2026 cloud compute usage. Payment is due within 15 days.",
+    "labels": [
+      "received",
+      "unread"
+    ],
+    "in_reply_to": null,
+    "reply_to": "ar@acme-cloud.example",
+    "created_at": "2026-04-15T09:12:34.512000+00:00",
+    "attachments": [
+      {
+        "attachment_id": "att_3c8e1d9a4f20b715",
+        "filename": "INV-2026-8842-scanned.pdf",
+        "content_type": "application/pdf",
+        "size": 184320
+      }
+    ],
+    "text": "Hi Finance team,\n\nPlease find attached our scanned invoice for April 2026 cloud compute usage. Payment is due within 15 days.\n\nBest,\nAcme Cloud Billing",
+    "html": "<p>Hi Finance team,</p><p>Please find attached our scanned invoice for April 2026 cloud compute usage. Payment is due within 15 days.</p><p>Best,<br>Acme Cloud Billing</p>",
+    "extracted_text": "Hi Finance team,\n\nPlease find attached our scanned invoice for April 2026 cloud compute usage. Payment is due within 15 days.\n\nBest,\nAcme Cloud Billing\n\nACME CLOUD INFRASTRUCTURE INC.\nINVOICE #INV-2026-8842\nInvoice Date: 2026-04-15\nDue Date: 2026-04-30\nBill To: Demo Operations Ltd\nDedicated Kubernetes Nodes (April 2026): $1,250.00\nManaged PostgreSQL Cluster: $230.00\nSubtotal: $1,480.00\nTax (0%): $0.00\nTotal Due: $1,480.00 USD",
+    "pdf_text": "ACME CLOUD INFRASTRUCTURE INC.\nINVOICE #INV-2026-8842\nInvoice Date: 2026-04-15\nDue Date: 2026-04-30\nBill To: Demo Operations Ltd\nDedicated Kubernetes Nodes (April 2026): $1,250.00\nManaged PostgreSQL Cluster: $230.00\nSubtotal: $1,480.00\nTax (0%): $0.00\nTotal Due: $1,480.00 USD"
+  }
+}

@@ -1,0 +1,446 @@
+{
+  "name": "Voru Mail: Email Alerts to Telegram & Slack (Keyword Routing)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Voru Mail → Keyword Router → Telegram & Slack Alerts\n\n### Setup (3 Steps)\n1. **Create a Voru Mail inbox** (e.g. `alerts@agent.voru.org` or your custom domain) at [voru.org](https://voru.org/en?ref=n8n_template).\n2. **Add credentials & configure `Workflow Config`**:\n   - Connect **Telegram Bot API** and/or **Slack API** credentials.\n   - Toggle `notify_telegram` / `notify_slack` (`true` / `false`) and set target chat/channel IDs.\n   - Customize `urgent_keywords`, `billing_keywords`, and `support_keywords`.\n3. **Create a Voru Mail webhook** pointing to this Webhook URL for `message.received`.\n\n> **Built-in Enrichment**: Voru Mail pre-computes `summary`, strips quoted email history into `extracted_text`, and extracts OTP codes (`codes[]`) and verification links (`links[]`) before pushing the webhook—so alerts stay concise and actionable.",
+        "height": 340,
+        "width": 540,
+        "color": 6
+      },
+      "id": "c3000003-0003-4000-8000-000000000001",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voru-mail/email-alerts",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "c3000003-0003-4000-8000-000000000002",
+      "name": "Voru Mail Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "voru-mail-email-alerts"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-tg-enabled",
+              "name": "notify_telegram",
+              "value": "={{ ($env.NOTIFY_TELEGRAM || 'true').toLowerCase() === 'true' }}",
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-slack-enabled",
+              "name": "notify_slack",
+              "value": "={{ ($env.NOTIFY_SLACK || 'true').toLowerCase() === 'true' }}",
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-tg-default",
+              "name": "telegram_chat_id",
+              "value": "={{ $env.TELEGRAM_CHAT_ID || 'REPLACE_WITH_TELEGRAM_CHAT_ID' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-tg-urgent",
+              "name": "telegram_urgent_chat_id",
+              "value": "={{ $env.TELEGRAM_URGENT_CHAT_ID || $env.TELEGRAM_CHAT_ID || 'REPLACE_WITH_TELEGRAM_URGENT_CHAT_ID' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-slack-general",
+              "name": "slack_channel_general",
+              "value": "={{ $env.SLACK_CHANNEL_GENERAL || 'REPLACE_WITH_SLACK_GENERAL_CHANNEL_ID' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-slack-urgent",
+              "name": "slack_channel_urgent",
+              "value": "={{ $env.SLACK_CHANNEL_URGENT || $env.SLACK_CHANNEL_GENERAL || 'REPLACE_WITH_SLACK_URGENT_CHANNEL_ID' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-slack-billing",
+              "name": "slack_channel_billing",
+              "value": "={{ $env.SLACK_CHANNEL_BILLING || $env.SLACK_CHANNEL_GENERAL || 'REPLACE_WITH_SLACK_BILLING_CHANNEL_ID' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-slack-support",
+              "name": "slack_channel_support",
+              "value": "={{ $env.SLACK_CHANNEL_SUPPORT || $env.SLACK_CHANNEL_GENERAL || 'REPLACE_WITH_SLACK_SUPPORT_CHANNEL_ID' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-kw-urgent",
+              "name": "urgent_keywords",
+              "value": "={{ $env.URGENT_KEYWORDS || 'urgent,asap,outage,down,p0,p1,security,breach,emergency,critical,suspended' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-kw-billing",
+              "name": "billing_keywords",
+              "value": "={{ $env.BILLING_KEYWORDS || 'invoice,receipt,payment,billing,chargeback,refund,subscription,overdue,payout' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-kw-support",
+              "name": "support_keywords",
+              "value": "={{ $env.SUPPORT_KEYWORDS || 'help,support,bug,error,issue,ticket,cannot login,broken,failed' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c3000003-0003-4000-8000-000000000003",
+      "name": "Workflow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nconst staticData = $getWorkflowStaticData('global');\nif (!staticData.seenAlertEvents || typeof staticData.seenAlertEvents !== 'object') {\n  staticData.seenAlertEvents = {};\n}\n\nfunction parseKeywords(csv) {\n  return String(csv || '')\n    .split(',')\n    .map((k) => k.trim().toLowerCase())\n    .filter(Boolean);\n}\n\nfunction findMatch(haystack, keywords) {\n  for (const kw of keywords) {\n    if (haystack.includes(kw)) return kw;\n  }\n  return '';\n}\n\nfunction escapeHtml(str) {\n  return String(str || '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n}\n\nconst webhookSecret = ($env && $env.VORU_WEBHOOK_SECRET) ? String($env.VORU_WEBHOOK_SECRET).trim() : '';\nconst out = [];\n\nfor (const item of items) {\n  const raw = item.json || {};\n  const headers = {};\n  for (const [k, v] of Object.entries(raw.headers || {})) {\n    headers[String(k).toLowerCase()] = Array.isArray(v) ? v[0] : v;\n  }\n  const body = (raw.body && typeof raw.body === 'object') ? raw.body : raw;\n  const eventType = String(body.event_type || body.event || headers['x-agentbox-event'] || '').trim();\n  const eventId = String(body.event_id || '').trim();\n\n  const notifyTelegram = raw.notify_telegram === true || String(raw.notify_telegram).toLowerCase() === 'true';\n  const notifySlack = raw.notify_slack === true || String(raw.notify_slack).toLowerCase() === 'true';\n\n  if (webhookSecret) {\n    const gotSig = String(headers['x-agentbox-signature'] || '').trim().toLowerCase();\n    let rawPayload = '';\n    if (typeof raw.rawBody === 'string') {\n      rawPayload = raw.rawBody;\n    } else if (item.binary && item.binary.data && item.binary.data.data) {\n      rawPayload = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n    } else {\n      rawPayload = JSON.stringify(body);\n    }\n    try {\n      const crypto = require('crypto');\n      const expected = crypto.createHmac('sha256', webhookSecret).update(rawPayload, 'utf8').digest('hex').toLowerCase();\n      if (gotSig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(gotSig), Buffer.from(expected))) {\n        out.push({ json: { should_notify: false, skip_reason: 'invalid_hmac_signature' } });\n        continue;\n      }\n    } catch (_err) {\n      // crypto module not enabled in this n8n runtime\n    }\n  }\n\n  if (eventType !== 'message.received' || !body.message || typeof body.message !== 'object') {\n    out.push({\n      json: {\n        should_notify: false,\n        skip_reason: eventType === 'webhook.test' ? 'webhook_test_ping' : 'ignored_event_type',\n        event_type: eventType,\n        event_id: eventId,\n      },\n    });\n    continue;\n  }\n\n  const msg = body.message;\n  const inboxId = String(msg.inbox_id || body.inbox_id || '').trim();\n  const messageId = String(msg.message_id || '').trim();\n  const threadId = String(msg.thread_id || body.thread_id || '').trim();\n  const sender = String(msg.from_ || msg.from_addr || msg.from || '(unknown sender)').trim();\n  const subject = String(msg.subject || '(no subject)').trim();\n  const extractedText = String(msg.extracted_text || msg.text || '').trim();\n  const rawSummary = String(msg.summary || '').trim();\n  const summary = (rawSummary || extractedText.replace(/\\s+/g, ' ').slice(0, 280) || subject).trim();\n  const codes = Array.isArray(msg.codes) ? msg.codes.filter(Boolean) : [];\n  const links = Array.isArray(msg.links) ? msg.links.filter(Boolean) : [];\n  const attachments = Array.isArray(msg.attachments) ? msg.attachments : [];\n\n  const dedupeKey = messageId ? `${inboxId}:${messageId}` : eventId;\n  const eventKey = eventId ? `evt:${eventId}` : '';\n  if ((dedupeKey && staticData.seenAlertEvents[dedupeKey]) || (eventKey && staticData.seenAlertEvents[eventKey])) {\n    out.push({\n      json: {\n        should_notify: false,\n        skip_reason: 'duplicate_webhook_event',\n        event_id: eventId,\n        message_id: messageId,\n      },\n    });\n    continue;\n  }\n\n  const nowTs = Date.now();\n  if (dedupeKey) staticData.seenAlertEvents[dedupeKey] = nowTs;\n  if (eventKey) staticData.seenAlertEvents[eventKey] = nowTs;\n  const keys = Object.keys(staticData.seenAlertEvents);\n  if (keys.length > 500) {\n    keys\n      .sort((a, b) => staticData.seenAlertEvents[a] - staticData.seenAlertEvents[b])\n      .slice(0, keys.length - 500)\n      .forEach((k) => delete staticData.seenAlertEvents[k]);\n  }\n\n  const searchable = `${subject}\\n${sender}\\n${extractedText.slice(0, 2000)}`.toLowerCase();\n  const urgentHit = findMatch(searchable, parseKeywords(raw.urgent_keywords));\n  const billingHit = findMatch(searchable, parseKeywords(raw.billing_keywords));\n  const supportHit = findMatch(searchable, parseKeywords(raw.support_keywords));\n\n  let route = 'general';\n  let priority = 'P3';\n  let emoji = '📬';\n  let matchedKeyword = '';\n  let targetSlackChannel = String(raw.slack_channel_general || '');\n  let targetTelegramChatId = String(raw.telegram_chat_id || '');\n\n  if (urgentHit) {\n    route = 'urgent';\n    priority = 'P1';\n    emoji = '🚨';\n    matchedKeyword = urgentHit;\n    targetSlackChannel = String(raw.slack_channel_urgent || raw.slack_channel_general || '');\n    targetTelegramChatId = String(raw.telegram_urgent_chat_id || raw.telegram_chat_id || '');\n  } else if (billingHit) {\n    route = 'billing';\n    priority = 'P2';\n    emoji = '💳';\n    matchedKeyword = billingHit;\n    targetSlackChannel = String(raw.slack_channel_billing || raw.slack_channel_general || '');\n  } else if (supportHit) {\n    route = 'support';\n    priority = 'P2';\n    emoji = '🛟';\n    matchedKeyword = supportHit;\n    targetSlackChannel = String(raw.slack_channel_support || raw.slack_channel_general || '');\n  }\n\n  const extrasTelegram = [];\n  const extrasSlack = [];\n  if (codes.length > 0) {\n    extrasTelegram.push(`<b>OTP Code:</b> <code>${escapeHtml(codes[0])}</code>`);\n    extrasSlack.push(`*OTP Code:* \\`${codes[0]}\\``);\n  }\n  if (attachments.length > 0) {\n    const names = attachments.map((a) => a.filename).filter(Boolean).slice(0, 3).join(', ');\n    extrasTelegram.push(`<b>Attachments (${attachments.length}):</b> ${escapeHtml(names || 'attached')}`);\n    extrasSlack.push(`*Attachments (${attachments.length}):* ${names || 'attached'}`);\n  }\n  if (links.length > 0) {\n    extrasTelegram.push(`<b>Action Link:</b> <a href=\"${escapeHtml(links[0])}\">Open verification link</a>`);\n    extrasSlack.push(`*Action Link:* <${links[0]}|Open verification link>`);\n  }\n\n  const routeTag = matchedKeyword ? `${route.toUpperCase()} (${priority} · matched \"${matchedKeyword}\")` : `${route.toUpperCase()} (${priority})`;\n\n  const telegramMessage = [\n    `${emoji} <b>[${escapeHtml(routeTag)}]</b>`,\n    `<b>From:</b> ${escapeHtml(sender)}`,\n    `<b>To:</b> ${escapeHtml(inboxId)}`,\n    `<b>Subject:</b> ${escapeHtml(subject)}`,\n    '',\n    escapeHtml(summary),\n    ...(extrasTelegram.length ? ['', ...extrasTelegram] : []),\n  ].join('\\n');\n\n  const slackMessage = [\n    `${emoji} *[${routeTag}]*`,\n    `*From:* ${sender}  |  *Inbox:* ${inboxId}`,\n    `*Subject:* ${subject}`,\n    `> ${summary.replace(/\\n+/g, '\\n> ')}`,\n    ...(extrasSlack.length ? ['', ...extrasSlack] : []),\n  ].join('\\n');\n\n  out.push({\n    json: {\n      should_notify: true,\n      notify_telegram: notifyTelegram,\n      notify_slack: notifySlack,\n      event_id: eventId,\n      inbox_id: inboxId,\n      message_id: messageId,\n      thread_id: threadId,\n      sender,\n      subject,\n      summary,\n      route,\n      priority,\n      matched_keyword: matchedKeyword,\n      codes,\n      attachment_count: attachments.length,\n      target_telegram_chat_id: targetTelegramChatId,\n      target_slack_channel: targetSlackChannel,\n      telegram_message: telegramMessage,\n      slack_message: slackMessage,\n    },\n  });\n}\n\nreturn out;"
+      },
+      "id": "c3000003-0003-4000-8000-000000000004",
+      "name": "Parse, Dedupe & Route by Keywords",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-should-notify",
+              "leftValue": "={{ $json.should_notify }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c3000003-0003-4000-8000-000000000005",
+      "name": "Should Notify?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        740,
+        220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c3000003-0003-4000-8000-000000000006",
+      "name": "Skip Duplicate / Test Event",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-tg-on",
+              "leftValue": "={{ $json.notify_telegram }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c3000003-0003-4000-8000-000000000007",
+      "name": "Telegram Enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.target_telegram_chat_id }}",
+        "text": "={{ $json.telegram_message }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "c3000003-0003-4000-8000-000000000008",
+      "name": "Send Telegram Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1300,
+        20
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "c3000003-0003-4000-8000-000000000009",
+      "name": "Telegram Disabled",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-slack-on",
+              "leftValue": "={{ $json.notify_slack }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c3000003-0003-4000-8000-000000000010",
+      "name": "Slack Enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.target_slack_channel }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.slack_message }}",
+        "otherOptions": {
+          "mrkdwn": true
+        }
+      },
+      "id": "c3000003-0003-4000-8000-000000000011",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1300,
+        280
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "c3000003-0003-4000-8000-000000000012",
+      "name": "Slack Disabled",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Voru Mail Webhook": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Config": {
+      "main": [
+        [
+          {
+            "node": "Parse, Dedupe & Route by Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse, Dedupe & Route by Keywords": {
+      "main": [
+        [
+          {
+            "node": "Should Notify?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Notify?": {
+      "main": [
+        [
+          {
+            "node": "Telegram Enabled?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack Enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Duplicate / Test Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Enabled?": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram Disabled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Enabled?": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack Disabled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c3000003-0003-4000-8000-000000000099",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "voru-mail-n8n-template-03"
+  },
+  "tags": [
+    {
+      "name": "Voru Mail"
+    },
+    {
+      "name": "Telegram"
+    },
+    {
+      "name": "Slack"
+    }
+  ]
+}

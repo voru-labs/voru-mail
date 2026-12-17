@@ -24,7 +24,10 @@ export class VoruMail {
         const qs = p.toString();
         return req("GET", `/v1/inboxes/${id(i)}/messages/wait${qs ? `?${qs}` : ""}`);
       },
-      waitForCode: async (i, o = {}) => (await this.inboxes.waitForMessage(i, { ...o, hasCode: true }))?.message?.codes?.[0] ?? null,
+      waitForCode: async (i, o = {}) => {
+        const codes = (await this.inboxes.waitForMessage(i, { ...o, hasCode: true }))?.message?.codes;
+        return Array.isArray(codes) && codes.length === 1 ? codes[0] : null;
+      },
       waitForLink: async (i, o = {}) => (await this.inboxes.waitForMessage(i, { ...o, hasLink: true }))?.message?.links?.[0] ?? null,
       waitForVerification: async (i, o = {}) => {
         const res = await this.inboxes.waitForMessage(i, { ...o, hasVerification: true });
@@ -33,7 +36,7 @@ export class VoruMail {
         const links = Array.isArray(msg?.links) ? msg.links : [];
         return {
           timed_out: Boolean(res?.timed_out),
-          code: codes[0] ?? null,
+          code: codes.length === 1 ? codes[0] : null,
           link: links[0] ?? null,
           codes,
           links,

@@ -17,6 +17,10 @@
 
 ---
 
+**[n8n 模板与示例事件](examples/n8n/README.zh-CN.md)** · [发票工作流](examples/n8n/01-pdf-invoice-ocr-to-google-sheets.json)
+
+SDK 0.3.2 遇到多个候选码时不自动选取。发票工作流需同时订阅 message.received 和 message.ocr_updated。请在 Errors 分页核对待复核单据。
+
 ## 快速开始
 
 前往 **[voru.org](https://voru.org/zh)** 注册免费工作区并生成受控 API 密钥（`ab_...`）。

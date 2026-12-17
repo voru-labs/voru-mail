@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 360" width="1140" height="360" role="img" aria-label="Voru Mail Email Alerts to Telegram and Slack with Keyword Routing">
+  <defs>
+    <pattern id="grid3" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#2b3344"/>
+    </pattern>
+    <marker id="arrow3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c8aa5"/>
+    </marker>
+    <marker id="arrow3-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+  </defs>
+
+  <rect width="1140" height="360" rx="14" fill="#0f172a"/>
+  <rect width="1140" height="360" rx="14" fill="url(#grid3)"/>
+
+  <!-- Header -->
+  <text x="28" y="38" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="700">03 · Voru Mail Email Alerts → Telegram &amp; Slack (Keyword Routing)</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12">Instant message.received alerts · Urgent / Billing / Support / General routing · OTP &amp; attachment badges · Independent channel toggles</text>
+
+  <!-- Connectors -->
+  <path d="M 184 176 L 226 176" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow3)"/>
+  <path d="M 404 176 L 446 176" stroke="#7c8aa5" stroke-width="2" fill="none" marker-end="url(#arrow3)"/>
+  <!-- Fanout to Telegram and Slack -->
+  <path d="M 594 156 C 632 156, 632 114, 672 114" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrow3-ok)"/>
+  <path d="M 594 196 C 632 196, 632 238, 672 238" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrow3-ok)"/>
+  <!-- Toggles to delivery -->
+  <path d="M 818 114 L 866 114" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrow3-ok)"/>
+  <path d="M 818 238 L 866 238" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrow3-ok)"/>
+  <!-- Skip branch -->
+  <path d="M 520 214 L 520 278" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow3)"/>
+
+  <!-- Node 1: Webhook -->
+  <g transform="translate(28, 138)">
+    <rect width="156" height="76" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.8"/>
+    <rect x="12" y="10" width="56" height="16" rx="4" fill="#064e3b"/>
+    <text x="18" y="21" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">TRIGGER</text>
+    <text x="12" y="45" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600">Voru Webhook</text>
+    <text x="12" y="62" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">message.received</text>
+  </g>
+
+  <!-- Node 2: Keyword Router -->
+  <g transform="translate(230, 128)">
+    <rect width="174" height="96" rx="10" fill="#1e293b" stroke="#6366f1" stroke-width="1.8"/>
+    <rect x="12" y="10" width="56" height="16" rx="4" fill="#312e81"/>
+    <text x="18" y="21" fill="#a5b4fc" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">ROUTER</text>
+    <text x="12" y="44" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600">Classify &amp; Format</text>
+    <text x="12" y="62" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">🚨 Urgent · 💳 Billing</text>
+    <text x="12" y="78" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">🛟 Support · 📬 General</text>
+  </g>
+
+  <!-- Node 3: Should Notify -->
+  <g transform="translate(450, 138)">
+    <rect width="144" height="76" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="12" y="10" width="44" height="16" rx="4" fill="#78350f"/>
+    <text x="18" y="21" fill="#fcd34d" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">GATE</text>
+    <text x="12" y="45" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600">Should Notify?</text>
+    <text x="12" y="62" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">Dedupe + test filter</text>
+  </g>
+
+  <!-- Skip -->
+  <g transform="translate(450, 282)">
+    <rect width="144" height="44" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.4"/>
+    <text x="14" y="26" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10.5">Skip Duplicate / Ping</text>
+  </g>
+
+  <!-- Telegram Toggle -->
+  <g transform="translate(676, 80)">
+    <rect width="142" height="68" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.6"/>
+    <text x="12" y="28" fill="#fcd34d" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">TOGGLE</text>
+    <text x="12" y="48" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Telegram On?</text>
+  </g>
+
+  <!-- Slack Toggle -->
+  <g transform="translate(676, 204)">
+    <rect width="142" height="68" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.6"/>
+    <text x="12" y="28" fill="#fcd34d" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">TOGGLE</text>
+    <text x="12" y="48" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Slack On?</text>
+  </g>
+
+  <!-- Send Telegram -->
+  <g transform="translate(870, 74)">
+    <rect width="236" height="80" rx="10" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8"/>
+    <rect x="12" y="10" width="70" height="16" rx="4" fill="#082f49"/>
+    <text x="18" y="21" fill="#7dd3fc" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">TELEGRAM</text>
+    <text x="12" y="46" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Send Telegram Alert</text>
+    <text x="12" y="64" fill="#bae6fd" font-family="system-ui, sans-serif" font-size="10">Routes P1 urgent to on-call chat</text>
+  </g>
+
+  <!-- Send Slack -->
+  <g transform="translate(870, 198)">
+    <rect width="236" height="80" rx="10" fill="#3b0764" stroke="#c084fc" stroke-width="1.8"/>
+    <rect x="12" y="10" width="52" height="16" rx="4" fill="#1e1b4b"/>
+    <text x="18" y="21" fill="#e9d5ff" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">SLACK</text>
+    <text x="12" y="46" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Send Slack Alert</text>
+    <text x="12" y="64" fill="#e9d5ff" font-family="system-ui, sans-serif" font-size="10">Per-route channel (#urgent/#billing)</text>
+  </g>
+
+  <text x="28" y="340" fill="#64748b" font-family="system-ui, sans-serif" font-size="11">Voru Mail · voru.org · Includes pre-extracted summary, OTP codes[], action links[], and attachment counts</text>
+</svg>

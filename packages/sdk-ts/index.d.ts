@@ -3,12 +3,12 @@ export interface InboxUpdateInput { display_name?: string; metadata?: Record<str
 export interface Inbox { inbox_id: string; organization_id: string; pod_id: string; username: string; domain: string; display_name: string; client_id: string | null; metadata: Record<string, unknown>; created_at: string; }
 export interface InboxCredentials { inbox_id: string; imap_host: string; imap_port: number; smtp_host: string; smtp_port: number; username: string; password: string; }
 export interface AttachmentInput { filename: string; content_type?: string; content: string; }
-export interface AttachmentSummary { attachment_id: string; filename: string; content_type: string; size: number; }
+export interface AttachmentSummary { attachment_id: string; filename: string; content_type: string; size: number; ocr_text?: string; ocr_status?: string; }
 export interface AttachmentDownload extends AttachmentSummary { content: string; }
 export interface Message {
   message_id: string; inbox_id: string; thread_id: string; organization_id: string; from_: string; direction: "sent" | "received";
   to: string[]; cc: string[]; bcc: string[]; subject: string; text: string; html: string; extracted_text: string;
-  codes: string[]; links: string[]; summary: string; pdf_text: string; labels: string[];
+  codes: string[]; code_ambiguous?: boolean; links: string[]; summary: string; pdf_text: string; labels: string[];
   in_reply_to: string | null; reply_to: string | null; created_at: string; attachments: AttachmentSummary[];
 }
 export interface SendMessageInput { to?: string | string[]; subject?: string; text?: string; html?: string; cc?: string[]; bcc?: string[]; reply_to?: string; labels?: string[]; attachments?: AttachmentInput[]; }

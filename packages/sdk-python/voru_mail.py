@@ -96,7 +96,7 @@ class _Inboxes(_Res):
     def wait_for_code(self, inbox_id: str, timeout: int = 30, **kwargs: Any) -> str | None:
         res = self.wait_for_message(inbox_id, timeout=timeout, has_code=True, **kwargs)
         codes = (res.get("message") or {}).get("codes") if isinstance(res, dict) else None
-        return str(codes[0]) if codes else None
+        return str(codes[0]) if isinstance(codes, list) and len(codes) == 1 else None
 
     def wait_for_link(self, inbox_id: str, timeout: int = 30, **kwargs: Any) -> str | None:
         res = self.wait_for_message(inbox_id, timeout=timeout, has_link=True, **kwargs)
@@ -110,7 +110,7 @@ class _Inboxes(_Res):
         links = list(msg.get("links") or [])
         return {
             "timed_out": bool(res.get("timed_out")) if isinstance(res, dict) else True,
-            "code": str(codes[0]) if codes else None,
+            "code": str(codes[0]) if isinstance(codes, list) and len(codes) == 1 else None,
             "link": str(links[0]) if links else None,
             "codes": codes,
             "links": links,

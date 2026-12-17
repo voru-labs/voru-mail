@@ -1,6 +1,6 @@
 {
   "name": "voru-mail",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "description": "TypeScript / JavaScript SDK for Voru Mail — programmable email inboxes, OTP/link extraction, and PDF OCR (voru.org)",
   "type": "module",
   "main": "index.js",

@@ -1,0 +1,628 @@
+{
+  "name": "Voru Mail: AI Email Support Assistant (Human-in-the-Loop)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Voru Mail → AI Support Triage & Draft → Human Approval → Threaded Reply\n\n### Setup (4 Steps)\n1. **Create a Voru Mail support inbox** (e.g. `support@agent.voru.org` or your verified domain) at [voru.org](https://voru.org/en?ref=n8n_template).\n2. **Add credentials in n8n**:\n   - **Header Auth** (`Voru Mail API Key`): Header Name `X-API-Key`, Value `ab_...`\n   - **Header Auth** (`OpenAI API Key`): Header Name `Authorization`, Value `Bearer sk-...`\n   - **Slack API** (or **Telegram Bot API**) for human-in-the-loop approval.\n3. **Configure `Workflow Config`** (set `approval_channel` to `slack` or `telegram`, plus channel/chat ID and company name).\n4. **Create a Voru Mail webhook** pointing to this Webhook URL for `message.received`.\n\n> **How Human Approval Works**: Before any reply is sent, the workflow pauses at `Wait for Human Approval` (up to 24h) and posts Approve/Reject links signed with a per-execution token to Slack or Telegram. Clicking **Approve** sends the reply via `POST /v1/inboxes/{inbox_id}/messages/{message_id}/reply`, automatically preserving `thread_id` and `In-Reply-To` headers.",
+        "height": 390,
+        "width": 560,
+        "color": 5
+      },
+      "id": "b2000002-0002-4000-8000-000000000001",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        -270
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voru-mail/support-assistant",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "b2000002-0002-4000-8000-000000000002",
+      "name": "Voru Mail Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "voru-mail-support-assistant"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-voru-url",
+              "name": "voru_base_url",
+              "value": "={{ $env.VORU_MAIL_BASE_URL || 'https://voru.org' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-openai-url",
+              "name": "openai_base_url",
+              "value": "={{ $env.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-openai-model",
+              "name": "openai_model",
+              "value": "={{ $env.OPENAI_MODEL || 'gpt-4o-mini' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-company",
+              "name": "company_name",
+              "value": "={{ $env.SUPPORT_COMPANY_NAME || 'Voru Support Team' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-channel-type",
+              "name": "approval_channel",
+              "value": "={{ ($env.APPROVAL_CHANNEL || 'slack').toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-slack-ch",
+              "name": "slack_channel",
+              "value": "={{ $env.SLACK_SUPPORT_CHANNEL || 'REPLACE_WITH_SLACK_CHANNEL_ID' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-tg-chat",
+              "name": "telegram_chat_id",
+              "value": "={{ $env.TELEGRAM_SUPPORT_CHAT_ID || 'REPLACE_WITH_TELEGRAM_CHAT_ID' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-ignore",
+              "name": "auto_ignore_senders",
+              "value": "={{ $env.AUTO_IGNORE_SENDERS || 'noreply@,no-reply@,mailer-daemon@,postmaster@,notifications@' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "b2000002-0002-4000-8000-000000000003",
+      "name": "Workflow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nconst staticData = $getWorkflowStaticData('global');\nif (!staticData.seenSupportEvents || typeof staticData.seenSupportEvents !== 'object') {\n  staticData.seenSupportEvents = {};\n}\n\nfunction makeApprovalToken() {\n  try {\n    const crypto = require('crypto');\n    return crypto.randomBytes(16).toString('hex');\n  } catch (_err) {\n    return `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`.slice(0, 32);\n  }\n}\n\nconst webhookSecret = ($env && $env.VORU_WEBHOOK_SECRET) ? String($env.VORU_WEBHOOK_SECRET).trim() : '';\nconst out = [];\n\nfor (const item of items) {\n  const raw = item.json || {};\n  const headers = {};\n  for (const [k, v] of Object.entries(raw.headers || {})) {\n    headers[String(k).toLowerCase()] = Array.isArray(v) ? v[0] : v;\n  }\n  const body = (raw.body && typeof raw.body === 'object') ? raw.body : raw;\n  const eventType = String(body.event_type || body.event || headers['x-agentbox-event'] || '').trim();\n  const eventId = String(body.event_id || '').trim();\n\n  const cfg = {\n    voru_base_url: String(raw.voru_base_url || 'https://voru.org').replace(/\\/+$/, ''),\n    openai_base_url: String(raw.openai_base_url || 'https://api.openai.com/v1').replace(/\\/+$/, ''),\n    openai_model: String(raw.openai_model || 'gpt-4o-mini'),\n    company_name: String(raw.company_name || 'Support Team'),\n    approval_channel: String(raw.approval_channel || 'slack').toLowerCase(),\n    slack_channel: String(raw.slack_channel || ''),\n    telegram_chat_id: String(raw.telegram_chat_id || ''),\n  };\n\n  if (webhookSecret) {\n    const gotSig = String(headers['x-agentbox-signature'] || '').trim().toLowerCase();\n    let rawPayload = '';\n    if (typeof raw.rawBody === 'string') {\n      rawPayload = raw.rawBody;\n    } else if (item.binary && item.binary.data && item.binary.data.data) {\n      rawPayload = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n    } else {\n      rawPayload = JSON.stringify(body);\n    }\n    try {\n      const crypto = require('crypto');\n      const expected = crypto.createHmac('sha256', webhookSecret).update(rawPayload, 'utf8').digest('hex').toLowerCase();\n      if (gotSig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(gotSig), Buffer.from(expected))) {\n        out.push({ json: { ...cfg, should_process: false, skip_reason: 'invalid_hmac_signature' } });\n        continue;\n      }\n    } catch (_err) {\n      // crypto module not enabled in this n8n runtime\n    }\n  }\n\n  if (eventType !== 'message.received' || !body.message || typeof body.message !== 'object') {\n    out.push({ json: { ...cfg, should_process: false, skip_reason: eventType === 'webhook.test' ? 'webhook_test_ping' : 'ignored_event_type' } });\n    continue;\n  }\n\n  const msg = body.message;\n  const direction = String(msg.direction || 'received').toLowerCase();\n  const inboxId = String(msg.inbox_id || body.inbox_id || '').trim();\n  const messageId = String(msg.message_id || '').trim();\n  const threadId = String(msg.thread_id || body.thread_id || '').trim();\n  const sender = String(msg.from_ || msg.from_addr || msg.from || '').trim();\n  const senderLower = sender.toLowerCase();\n  const subject = String(msg.subject || '(no subject)').trim();\n\n  // Prevent self-reply or bounce loops\n  const ignorePatterns = String(raw.auto_ignore_senders || '')\n    .split(',')\n    .map((s) => s.trim().toLowerCase())\n    .filter(Boolean);\n  const isAutoSender = direction !== 'received' || senderLower === inboxId.toLowerCase() || ignorePatterns.some((p) => senderLower.includes(p));\n\n  if (isAutoSender || !inboxId || !messageId) {\n    out.push({\n      json: {\n        ...cfg,\n        event_id: eventId,\n        inbox_id: inboxId,\n        message_id: messageId,\n        sender,\n        should_process: false,\n        skip_reason: isAutoSender ? 'auto_or_self_sender' : 'missing_ids',\n      },\n    });\n    continue;\n  }\n\n  const dedupeKey = `${inboxId}:${messageId}`;\n  const eventKey = eventId ? `evt:${eventId}` : '';\n  if (staticData.seenSupportEvents[dedupeKey] || (eventKey && staticData.seenSupportEvents[eventKey])) {\n    out.push({\n      json: {\n        ...cfg,\n        event_id: eventId,\n        inbox_id: inboxId,\n        message_id: messageId,\n        should_process: false,\n        skip_reason: 'duplicate_webhook_event',\n      },\n    });\n    continue;\n  }\n\n  const nowTs = Date.now();\n  staticData.seenSupportEvents[dedupeKey] = nowTs;\n  if (eventKey) staticData.seenSupportEvents[eventKey] = nowTs;\n  const keys = Object.keys(staticData.seenSupportEvents);\n  if (keys.length > 500) {\n    keys\n      .sort((a, b) => staticData.seenSupportEvents[a] - staticData.seenSupportEvents[b])\n      .slice(0, keys.length - 500)\n      .forEach((k) => delete staticData.seenSupportEvents[k]);\n  }\n\n  // Voru Mail automatically strips quoted reply history into message.extracted_text\n  const extractedText = String(msg.extracted_text || msg.text || '').trim();\n  const pdfText = String(msg.pdf_text || '').trim();\n  const voruReplyUrl = `${cfg.voru_base_url}/v1/inboxes/${encodeURIComponent(inboxId)}/messages/${encodeURIComponent(messageId)}/reply`;\n  const cleanIdem = `reply_${(eventId || messageId).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96)}`;\n\n  out.push({\n    json: {\n      ...cfg,\n      should_process: true,\n      event_id: eventId,\n      inbox_id: inboxId,\n      message_id: messageId,\n      thread_id: threadId,\n      sender,\n      subject,\n      created_at: String(msg.created_at || new Date().toISOString()),\n      extracted_text: extractedText,\n      pdf_text: pdfText,\n      voru_reply_url: voruReplyUrl,\n      idempotency_key: cleanIdem,\n      approval_token: makeApprovalToken(),\n    },\n  });\n}\n\nreturn out;"
+      },
+      "id": "b2000002-0002-4000-8000-000000000004",
+      "name": "Normalize, Dedupe & Filter Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-should-process",
+              "leftValue": "={{ $json.should_process }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2000002-0002-4000-8000-000000000005",
+      "name": "Process Support Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        740,
+        220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b2000002-0002-4000-8000-000000000006",
+      "name": "Skip Ignored / Duplicate",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nreturn items.map((item) => {\n  const d = item.json || {};\n  const emailContext = [\n    `Customer: ${d.sender}`,\n    `Inbox: ${d.inbox_id}`,\n    `Subject: ${d.subject}`,\n    '',\n    '--- Latest Customer Message (extracted_text, quotes stripped) ---',\n    (d.extracted_text || '').slice(0, 6000),\n    d.pdf_text ? `\\n--- Attachment OCR (pdf_text) ---\\n${d.pdf_text.slice(0, 3000)}` : '',\n  ].join('\\n');\n\n  const systemPrompt = [\n    `You are a helpful, concise customer support triage assistant for ${d.company_name}.`,\n    'Analyze the incoming customer email and return ONLY a valid JSON object with keys:',\n    'category (\"billing\"|\"bug\"|\"account\"|\"feature_request\"|\"general\"),',\n    'urgency (\"low\"|\"normal\"|\"high\"|\"critical\"),',\n    'summary (1-2 crisp sentences for the support agent),',\n    'reply_subject (email subject starting with Re:),',\n    'reply_draft (polite, accurate plain-text reply ready for human review — never promise refunds or make up account facts you do not have).',\n  ].join(' ');\n\n  return {\n    json: {\n      ...d,\n      llm_request_body: {\n        model: d.openai_model || 'gpt-4o-mini',\n        temperature: 0.2,\n        response_format: { type: 'json_object' },\n        messages: [\n          { role: 'system', content: systemPrompt },\n          { role: 'user', content: emailContext },\n        ],\n      },\n    },\n  };\n});"
+      },
+      "id": "b2000002-0002-4000-8000-000000000007",
+      "name": "Build Support Triage Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.openai_base_url }}/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request_body) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "b2000002-0002-4000-8000-000000000008",
+      "name": "AI Classify, Summarize & Draft (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1260,
+        140
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI API Key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const srcItems = $('Build Support Triage Prompt').all();\nconst llmItems = $input.all();\nconst resumeBase = (typeof $execution !== 'undefined' && $execution && $execution.resumeUrl)\n  ? String($execution.resumeUrl)\n  : 'https://your-n8n.example/webhook-waiting/demo';\n\nfunction escapeHtml(str) {\n  return String(str || '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n}\n\nconst out = [];\n\nfor (let i = 0; i < llmItems.length; i++) {\n  const meta = (srcItems[i] && srcItems[i].json) ? srcItems[i].json : {};\n  const resp = (llmItems[i] && llmItems[i].json) ? llmItems[i].json : {};\n\n  let parsed = {};\n  const rawContent = resp.choices && resp.choices[0] && resp.choices[0].message\n    ? String(resp.choices[0].message.content || '').trim()\n    : '';\n\n  if (rawContent) {\n    const cleaned = rawContent.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/i, '').trim();\n    try {\n      parsed = JSON.parse(cleaned);\n    } catch (_err) {\n      parsed = {};\n    }\n  }\n\n  const allowedCats = ['billing', 'bug', 'account', 'feature_request', 'general'];\n  const allowedUrg = ['low', 'normal', 'high', 'critical'];\n  const category = allowedCats.includes(String(parsed.category || '').toLowerCase())\n    ? String(parsed.category).toLowerCase()\n    : 'general';\n  const urgency = allowedUrg.includes(String(parsed.urgency || '').toLowerCase())\n    ? String(parsed.urgency).toLowerCase()\n    : 'normal';\n\n  const summary = String(parsed.summary || meta.extracted_text || meta.subject || '').trim().slice(0, 400);\n  const defaultSubj = meta.subject && meta.subject.toLowerCase().startsWith('re:')\n    ? meta.subject\n    : `Re: ${meta.subject || ''}`.trim();\n  const replySubject = String(parsed.reply_subject || defaultSubj).trim();\n  const replyDraft = String(\n    parsed.reply_draft ||\n    `Hi,\\n\\nThanks for reaching out to ${meta.company_name || 'our team'}. We received your message regarding \"${meta.subject || 'your request'}\" and a team member is reviewing it now.\\n\\nBest regards,\\n${meta.company_name || 'Support Team'}`\n  ).trim();\n\n  const sep = resumeBase.includes('?') ? '&' : '?';\n  const token = encodeURIComponent(meta.approval_token || '');\n  const approveUrl = `${resumeBase}${sep}decision=approve&token=${token}`;\n  const rejectUrl = `${resumeBase}${sep}decision=reject&token=${token}`;\n\n  const urgencyEmoji = { critical: '🔴', high: '🟠', normal: '🔵', low: '⚪' }[urgency] || '🔵';\n\n  const slackMessage = [\n    `${urgencyEmoji} *Support Reply Approval Needed* — \\`${category.toUpperCase()}\\` / \\`${urgency.toUpperCase()}\\``,\n    `*From:* ${meta.sender}`,\n    `*Inbox:* ${meta.inbox_id}  |  *Thread:* \\`${meta.thread_id}\\``,\n    `*Subject:* ${meta.subject}`,\n    `*AI Summary:* ${summary}`,\n    '',\n    '*Proposed Reply Draft:*',\n    '```',\n    replyDraft.slice(0, 1800),\n    '```',\n    `✅ <${approveUrl}|Approve & Send Threaded Reply>   |   ❌ <${rejectUrl}|Reject Draft>`,\n    '_Approval link expires in 24 hours._',\n  ].join('\\n');\n\n  const telegramMessage = [\n    `${urgencyEmoji} <b>Support Reply Approval Needed</b>`,\n    `<b>Category:</b> ${escapeHtml(category)} | <b>Urgency:</b> ${escapeHtml(urgency)}`,\n    `<b>From:</b> ${escapeHtml(meta.sender)}`,\n    `<b>Subject:</b> ${escapeHtml(meta.subject)}`,\n    `<b>Summary:</b> ${escapeHtml(summary)}`,\n    '',\n    `<b>Proposed Reply Draft:</b>\\n<pre>${escapeHtml(replyDraft.slice(0, 1500))}</pre>`,\n    '',\n    `✅ <a href=\"${escapeHtml(approveUrl)}\">Approve &amp; Send Reply</a>  |  ❌ <a href=\"${escapeHtml(rejectUrl)}\">Reject Draft</a>`,\n  ].join('\\n');\n\n  const replyPayload = {\n    subject: replySubject,\n    text: replyDraft,\n    labels: ['ai-assisted', `cat-${category}`, `urg-${urgency}`],\n    idempotency_key: meta.idempotency_key,\n  };\n\n  out.push({\n    json: {\n      ...meta,\n      category,\n      urgency,\n      summary,\n      reply_subject: replySubject,\n      reply_draft: replyDraft,\n      reply_payload: replyPayload,\n      approve_url: approveUrl,\n      reject_url: rejectUrl,\n      slack_message: slackMessage,\n      telegram_message: telegramMessage,\n    },\n  });\n}\n\nreturn out;"
+      },
+      "id": "b2000002-0002-4000-8000-000000000009",
+      "name": "Prepare Approval Gate & Reply Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-approval-tg",
+              "leftValue": "={{ $json.approval_channel }}",
+              "rightValue": "telegram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2000002-0002-4000-8000-000000000010",
+      "name": "Approve via Telegram?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.telegram_chat_id }}",
+        "text": "={{ $json.telegram_message }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "b2000002-0002-4000-8000-000000000011",
+      "name": "Send Approval Request (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2040,
+        20
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.slack_channel }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.slack_message }}",
+        "otherOptions": {
+          "mrkdwn": true
+        }
+      },
+      "id": "b2000002-0002-4000-8000-000000000012",
+      "name": "Send Approval Request (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2040,
+        260
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "GET",
+        "responseMode": "onReceived",
+        "options": {
+          "limitWaitTime": true,
+          "resumeAmount": 24,
+          "resumeUnit": "hours"
+        }
+      },
+      "id": "b2000002-0002-4000-8000-000000000013",
+      "name": "Wait for Human Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        140
+      ],
+      "webhookId": "voru-mail-support-approval-wait"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const draftCtx = $('Prepare Approval Gate & Reply Payload').first().json || {};\nconst resumeData = ($input.first() && $input.first().json) ? $input.first().json : {};\nconst query = (resumeData.query && typeof resumeData.query === 'object') ? resumeData.query : {};\nconst body = (resumeData.body && typeof resumeData.body === 'object') ? resumeData.body : {};\n\nconst decision = String(query.decision || body.decision || '').trim().toLowerCase();\nconst gotToken = String(query.token || body.token || '').trim();\nconst expectedToken = String(draftCtx.approval_token || '').trim();\nconst tokenOk = Boolean(expectedToken) && gotToken === expectedToken;\nconst approved = tokenOk && decision === 'approve';\n\nconst customReply = String(body.reply_text || query.reply_text || '').trim();\nconst finalPayload = {\n  ...(draftCtx.reply_payload || {}),\n  text: customReply || (draftCtx.reply_payload ? draftCtx.reply_payload.text : draftCtx.reply_draft || ''),\n};\n\nlet status = 'expired_or_invalid';\nif (tokenOk && decision === 'approve') status = 'approved';\nelse if (tokenOk && decision === 'reject') status = 'rejected';\n\nreturn [\n  {\n    json: {\n      approved,\n      decision_status: status,\n      inbox_id: draftCtx.inbox_id,\n      message_id: draftCtx.message_id,\n      thread_id: draftCtx.thread_id,\n      sender: draftCtx.sender,\n      subject: draftCtx.subject,\n      voru_reply_url: draftCtx.voru_reply_url,\n      reply_payload: finalPayload,\n    },\n  },\n];"
+      },
+      "id": "b2000002-0002-4000-8000-000000000014",
+      "name": "Verify Approval Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2580,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-approved",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2000002-0002-4000-8000-000000000015",
+      "name": "Human Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2840,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.voru_reply_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.reply_payload.idempotency_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.reply_payload) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b2000002-0002-4000-8000-000000000016",
+      "name": "Send Threaded Reply (Voru API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3100,
+        40
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_VORU_MAIL_CREDENTIAL_ID",
+          "name": "Voru Mail API Key"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "b2000002-0002-4000-8000-000000000017",
+      "name": "Draft Rejected or Expired",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        280
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Voru Mail Webhook": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Config": {
+      "main": [
+        [
+          {
+            "node": "Normalize, Dedupe & Filter Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize, Dedupe & Filter Email": {
+      "main": [
+        [
+          {
+            "node": "Process Support Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Support Email?": {
+      "main": [
+        [
+          {
+            "node": "Build Support Triage Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Ignored / Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Support Triage Prompt": {
+      "main": [
+        [
+          {
+            "node": "AI Classify, Summarize & Draft (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Classify, Summarize & Draft (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Gate & Reply Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Approval Gate & Reply Payload": {
+      "main": [
+        [
+          {
+            "node": "Approve via Telegram?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve via Telegram?": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Request (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Approval Request (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Request (Telegram)": {
+      "main": [
+        [
+          {
+            "node": "Wait for Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Request (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Wait for Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Human Approval": {
+      "main": [
+        [
+          {
+            "node": "Verify Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Approval Decision": {
+      "main": [
+        [
+          {
+            "node": "Human Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Threaded Reply (Voru API)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Draft Rejected or Expired",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b2000002-0002-4000-8000-000000000099",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "voru-mail-n8n-template-02"
+  },
+  "tags": [
+    {
+      "name": "Voru Mail"
+    },
+    {
+      "name": "AI Support"
+    },
+    {
+      "name": "Human in the Loop"
+    }
+  ]
+}
